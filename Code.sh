@@ -4,7 +4,7 @@
 
 # Ensure the script is run as root, as user/group management requires elevated privileges.
 if [ "$(id -u)" -ne 0 ]; then
-    echo "🚨 Error: This script must be run as root (or with sudo)." >&2
+    echo " Error: This script must be run as root (or with sudo)." >&2
     exit 1
 fi
 
@@ -20,7 +20,7 @@ function get_input() {
             eval "$variable_name=\"$input\"" # Set the variable with the collected input
             break
         else
-            echo "⚠️ Input cannot be empty. Please try again."
+            echo " Input cannot be empty. Please try again."
         fi
     done
 }
@@ -34,16 +34,16 @@ while true; do
     
     # Check for duplicate group name
     if getent group "$GROUP_NAME" > /dev/null; then
-        echo "❌ Group '$GROUP_NAME' already exists. Please choose a unique name." >&2
+        echo " Group '$GROUP_NAME' already exists. Please choose a unique name." >&2
         GROUP_NAME="" # Clear to re-prompt
     else
         echo "Group name '$GROUP_NAME' is unique."
         # Create the group
         if groupadd "$GROUP_NAME"; then
-            echo "✅ Group '$GROUP_NAME' created successfully."
+            echo "Group '$GROUP_NAME' created successfully."
             break
         else
-            echo "❌ Failed to create group '$GROUP_NAME'." >&2
+            echo " Failed to create group '$GROUP_NAME'." >&2
             exit 1
         fi
     fi
@@ -60,7 +60,7 @@ while true; do
     
     # Check for duplicate username
     if id "$USERNAME" &> /dev/null; then
-        echo "❌ User '$USERNAME' already exists. Please choose a unique name." >&2
+        echo " User '$USERNAME' already exists. Please choose a unique name." >&2
         USERNAME="" # Clear to re-prompt
     else
         echo "Username '$USERNAME' is unique."
@@ -70,10 +70,10 @@ while true; do
         # -s /bin/bash: Set the default login shell to Bash
         # -G "$GROUP_NAME": Add the user to the specified group (as a supplementary group)
         if useradd -m -s /bin/bash -G "$GROUP_NAME" "$USERNAME"; then
-            echo "✅ User '$USERNAME' created successfully with Bash shell and added to group '$GROUP_NAME'."
+            echo " User '$USERNAME' created successfully with Bash shell and added to group '$GROUP_NAME'."
             break
         else
-            echo "❌ Failed to create user '$USERNAME'." >&2
+            echo " Failed to create user '$USERNAME'." >&2
             # Clean up the group if user creation failed
             groupdel "$GROUP_NAME" &> /dev/null
             exit 1
@@ -89,9 +89,9 @@ echo "--- Password Setup ---"
 echo "Setting password for user '$USERNAME'."
 # passwd "$USERNAME" will prompt securely for the password twice
 if passwd "$USERNAME"; then
-    echo "✅ Password set successfully for user '$USERNAME'."
+    echo " Password set successfully for user '$USERNAME'."
 else
-    echo "❌ Failed to set password for user '$USERNAME'. You may need to set it manually." >&2
+    echo "Failed to set password for user '$USERNAME'. You may need to set it manually." >&2
 fi
 
 echo "" # Newline for separation
@@ -104,17 +104,17 @@ echo "--- Directory Management and Permissions ---"
 
 # Create the directory at the root /
 if mkdir -p "$USER_DIR"; then
-    echo "✅ Directory '$USER_DIR' created successfully."
+    echo " Directory '$USER_DIR' created successfully."
 else
-    echo "❌ Failed to create directory '$USER_DIR'." >&2
+    echo " Failed to create directory '$USER_DIR'." >&2
     exit 1
 fi
 
 # Set the ownership of the directory to the user and group created
 if chown "$USERNAME":"$GROUP_NAME" "$USER_DIR"; then
-    echo "✅ Ownership of '$USER_DIR' set to $USERNAME:$GROUP_NAME."
+    echo " Ownership of '$USER_DIR' set to $USERNAME:$GROUP_NAME."
 else
-    echo "❌ Failed to set ownership for '$USER_DIR'." >&2
+    echo " Failed to set ownership for '$USER_DIR'." >&2
 fi
 
 # Set permissions:
@@ -126,20 +126,20 @@ fi
 PERMISSIONS="1770" # 1 for sticky bit, 7 for u=rwx, 7 for g=rwx, 0 for o=---
 
 if chmod "$PERMISSIONS" "$USER_DIR"; then
-    echo "✅ Permissions for '$USER_DIR' set to $PERMISSIONS (u=rwx,g=rwx,o=---) with the **Sticky Bit** enabled."
+    echo "Permissions for '$USER_DIR' set to $PERMISSIONS (u=rwx,g=rwx,o=---) with the **Sticky Bit** enabled."
     echo "   (This ensures only the owner of a file can delete it from the directory.)"
 else
-    echo "❌ Failed to set permissions for '$USER_DIR'." >&2
+    echo "Failed to set permissions for '$USER_DIR'." >&2
 fi
 
 echo "" # Newline for separation
 echo "--- Script Complete ---"
-echo "🎉 Management tasks for user '$USERNAME' and group '$GROUP_NAME' are finished."
+echo " Management tasks for user '$USERNAME' and group '$GROUP_NAME' are finished."
 echo "Directory path is: $USER_DIR"
 
 # Final check to verify user is a member of the group
 if groups "$USERNAME" | grep -q "\b$GROUP_NAME\b"; then
     echo "Verification: User '$USERNAME' is a member of group '$GROUP_NAME'."
 else
-    echo "Verification: ⚠️ User '$USERNAME' is NOT correctly listed as a member of group '$GROUP_NAME'."
+    echo "Verification:  User '$USERNAME' is NOT correctly listed as a member of group '$GROUP_NAME'."
 fi
